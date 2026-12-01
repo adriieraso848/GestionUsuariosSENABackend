@@ -4,7 +4,7 @@ import random
 import string
 import yagmail
 
-from werkzeug.utils import secure_filename
+from controllers.storageController import StorageController
 from database import db
 from models.personaModel import Persona
 from models.usuarioModel import Usuario
@@ -21,7 +21,7 @@ class UsuarioController:
     def enviarCredencialesAlCorreo(destinatario, username, password):
         try:
             userCorreo = os.getenv('USER_EMAIL')
-            passwordCorreo = os.getenv('PASSWORD__EMAIL')
+            passwordCorreo = os.getenv('PASSWORD_EMAIL')
 
             if not userCorreo or not passwordCorreo:
                 print("Advertencia: Credenciales de correo no configuradas en .env")
@@ -83,31 +83,20 @@ class UsuarioController:
         if Usuario.query.filter_by(username=username).first():
             return {"error": "El nombre de usuario ya existe"}, 400
 
-        # Procesar fotografía opcional
-        rutaFoto = None
-
-        if fileFoto:
-            carpetaUpload = os.path.join(
-                os.path.dirname(os.path.dirname(__file__)),
-                'static',
-                'fotos'
-            )
-
-            os.makedirs(carpetaUpload, exist_ok=True)
-
-            filename = secure_filename(
-                f"{identificacion}_{fileFoto.filename}"
-            )
-
-            rutaArchivo = os.path.join(carpetaUpload, filename)
-            fileFoto.save(rutaArchivo)
-
-            hostname = os.getenv('HOSTNAME', '127.0.0.1')
-            app_port = os.getenv('APP_PORT', '5000')
-
-            rutaFoto = f"http://{hostname}:{app_port}/static/fotos/{filename}"
-
         try:
+            # Procesar fotografía opcional en Supabase
+            rutaFoto = None
+
+            if fileFoto and fileFoto.filename:
+                try:
+                    rutaFoto = StorageController.subirFotoUsuario(
+                        fileFoto, identificacion
+                    )
+                except Exception as e:
+                    return {
+                        "error": f"Error al subir la foto a Supabase Storage: {str(e)}"
+                    }, 500
+
             # Crear persona
             nuevaPersona = Persona(
                 identificacion=identificacion,
