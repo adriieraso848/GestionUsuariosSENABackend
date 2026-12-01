@@ -4,8 +4,9 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from database import db
 from flask_jwt_extended import JWTManager
-
 import os
+
+from models import personaModel, usuarioModel
 
 load_dotenv()
 
@@ -13,7 +14,6 @@ api = Flask(__name__)
 
 api.config['UPLOAD_FOLDER'] = './static/fotos/'
 
-# Habilitar CORS sin reemplazar la aplicación Flask
 CORS(api, resources={
     r"/static/*": {"origins": "*"},
     r"/api/*": {"origins": "*"}
@@ -25,12 +25,25 @@ DB_PORT = os.getenv("DB_PORT")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_HOST = os.getenv("DB_HOST")
 
-api.config['SQLALCHEMY_DATABASE_URI'] = f"postgresql+psycopg2://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+api.config['SQLALCHEMY_DATABASE_URI'] = (
+    f"postgresql+psycopg2://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+)
+
 api.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(api)
 
+api.config['JWT_SECRET_KEY'] = os.getenv("JWT_SECRET_KEY")
 jwt = JWTManager(api)
+
+# Registrar rutas
+from routers.usuarioRouter import usuarioRuta
+
+api.register_blueprint(usuarioRuta)
+
+@api.route('/')
+def inicio_api():
+    return "API Flask funcionando correctamente"
 
 if __name__ == '__main__':
     with api.app_context():
