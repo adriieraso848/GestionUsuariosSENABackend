@@ -6,8 +6,6 @@ from database import db
 from flask_jwt_extended import JWTManager
 import os
 
-from models import personaModel, usuarioModel
-
 load_dotenv()
 
 api = Flask(__name__)
@@ -21,7 +19,7 @@ CORS(api, resources={
 
 DB_USER = os.getenv("DB_USER")
 DB_NAME = os.getenv("DB_NAME")
-DB_PORT = os.getenv("DB_PORT")
+DB_PORT = os.getenv("DB_PORT", "5432")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_HOST = os.getenv("DB_HOST")
 
@@ -36,6 +34,9 @@ db.init_app(api)
 api.config['JWT_SECRET_KEY'] = os.getenv("JWT_SECRET_KEY")
 jwt = JWTManager(api)
 
+# Importar modelos
+from models import personaModel, usuarioModel
+
 # Registrar rutas
 from routers.usuarioRouter import usuarioRuta
 
@@ -46,7 +47,4 @@ def inicio_api():
     return "API Flask funcionando correctamente"
 
 if __name__ == '__main__':
-    with api.app_context():
-        db.create_all()
-
     api.run(port=5000, debug=True)
