@@ -6,6 +6,7 @@ from database import db
 from flask_jwt_extended import JWTManager
 import os
 
+
 load_dotenv()
 
 api = Flask(__name__)
@@ -35,7 +36,10 @@ api.config['JWT_SECRET_KEY'] = os.getenv("JWT_SECRET_KEY")
 jwt = JWTManager(api)
 
 # Importar modelos
-from models import personaModel, usuarioModel
+from models import personaModel, usuarioModel, recuperacionModel
+
+with api.app_context():
+    db.create_all()
 
 # Registrar rutas
 from routers.usuarioRouter import usuarioRuta
